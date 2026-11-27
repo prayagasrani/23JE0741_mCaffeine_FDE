@@ -1,0 +1,23 @@
+{
+  "po_number": null,
+  "po_date": null,
+  "vendor_name": null,
+  "line_items": [],
+  "document_total": null,
+  "calculated_total": null,
+  "totals_match": null,
+  "extraction_method": "none",
+  "readable": false,
+  "message": "This PDF can't be read automatically (text layer is garbled (24% normal characters)). Please type the details from the PDF into the form.",
+  "warnings": [],
+  "readability": {
+    "readable": false,
+    "reason": "text layer is garbled (24% normal characters)",
+    "chars": 383,
+    "printable_ratio": 0.24,
+    "wordlike_ratio": 0.0,
+    "anchor_hits": 0
+  },
+  "ocr_mean_confidence": null,
+  "duplicate_of_earlier_upload": false
+}

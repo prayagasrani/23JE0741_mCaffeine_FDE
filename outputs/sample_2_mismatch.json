@@ -1,0 +1,76 @@
+{
+  "po_number": "PO-2026-003",
+  "po_date": "2026-11-20",
+  "vendor_name": "XYZ Cosmetics LLP",
+  "line_items": [
+    {
+      "sku": "MC-001",
+      "description": "Body Wash 200ml",
+      "quantity": 500,
+      "unit_price": "120.00",
+      "line_total": "60000.00"
+    },
+    {
+      "sku": "MC-014",
+      "description": "Coffee Face Scrub 100g",
+      "quantity": 300,
+      "unit_price": "95.00",
+      "line_total": "28500.00"
+    },
+    {
+      "sku": "HY-203",
+      "description": "Sunscreen SPF50 50ml",
+      "quantity": 200,
+      "unit_price": "180.00",
+      "line_total": "36000.00"
+    }
+  ],
+  "document_total": "142500.00",
+  "calculated_total": "124500.00",
+  "totals_match": false,
+  "extraction_method": "text_layer",
+  "readable": true,
+  "message": "Read from the PDF's text layer.",
+  "warnings": [],
+  "readability": {
+    "readable": true,
+    "reason": "text layer looks like a readable purchase order",
+    "chars": 605,
+    "printable_ratio": 1.0,
+    "wordlike_ratio": 0.979,
+    "anchor_hits": 13
+  },
+  "ocr_mean_confidence": null,
+  "checks": {
+    "ok_to_submit": false,
+    "checks": [
+      {
+        "code": "required",
+        "status": "pass",
+        "message": "PO number, date, vendor and total are present.",
+        "fields": []
+      },
+      {
+        "code": "numbers",
+        "status": "pass",
+        "message": "Quantities and prices are positive.",
+        "fields": []
+      },
+      {
+        "code": "line_math",
+        "status": "pass",
+        "message": "Every line: quantity × unit price = line total.",
+        "fields": []
+      },
+      {
+        "code": "po_math",
+        "status": "fail",
+        "message": "Lines add up to ₹1,24,500.00, but the PO total says ₹1,42,500.00 (difference ₹18,000.00).",
+        "fields": [
+          "total"
+        ]
+      }
+    ]
+  },
+  "duplicate_of_earlier_upload": false
+}

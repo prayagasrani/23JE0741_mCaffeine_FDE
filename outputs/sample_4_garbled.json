@@ -1,0 +1,84 @@
+{
+  "po_number": "PO-2026-005",
+  "po_date": "2026-11-22",
+  "vendor_name": "Green Leaf Naturals",
+  "line_items": [
+    {
+      "sku": "HY-305",
+      "description": "Niacinamide Face Toner 150ml",
+      "quantity": 600,
+      "unit_price": "88.00",
+      "line_total": "52800.00"
+    },
+    {
+      "sku": "HY-311",
+      "description": "Ceramide Moisturiser 50g",
+      "quantity": 450,
+      "unit_price": "132.00",
+      "line_total": "59400.00"
+    },
+    {
+      "sku": "MC-042",
+      "description": "Coffee Lip Balm 4.5g",
+      "quantity": 1200,
+      "unit_price": "28.50",
+      "line_total": "34200.00"
+    },
+    {
+      "sku": "HY-320",
+      "description": "Hyaluronic Sheet Mask 25ml",
+      "quantity": 1000,
+      "unit_price": "45.00",
+      "line_total": "45000.00"
+    }
+  ],
+  "document_total": "191400.00",
+  "calculated_total": "191400.00",
+  "totals_match": true,
+  "extraction_method": "ocr",
+  "readable": true,
+  "message": "Read with OCR (text layer was unusable).",
+  "warnings": [
+    "Read with OCR because the PDF had no usable text layer. OCR can confuse 0/O, 1/l, 5/S and drop digits - check every value against the PDF.",
+    "OCR was unsure about: MC-042, O2AAGFG5521K1ZQ"
+  ],
+  "readability": {
+    "readable": true,
+    "reason": "text layer looks like a readable purchase order",
+    "chars": 943,
+    "printable_ratio": 1.0,
+    "wordlike_ratio": 0.958,
+    "anchor_hits": 14
+  },
+  "ocr_mean_confidence": 93.2,
+  "checks": {
+    "ok_to_submit": true,
+    "checks": [
+      {
+        "code": "required",
+        "status": "pass",
+        "message": "PO number, date, vendor and total are present.",
+        "fields": []
+      },
+      {
+        "code": "numbers",
+        "status": "pass",
+        "message": "Quantities and prices are positive.",
+        "fields": []
+      },
+      {
+        "code": "line_math",
+        "status": "pass",
+        "message": "Every line: quantity × unit price = line total.",
+        "fields": []
+      },
+      {
+        "code": "po_math",
+        "status": "pass",
+        "message": "Line totals add up to the PO total.",
+        "fields": []
+      }
+    ]
+  },
+  "duplicate_of_earlier_upload": false
+}

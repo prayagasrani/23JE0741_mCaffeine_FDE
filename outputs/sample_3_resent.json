@@ -1,0 +1,88 @@
+{
+  "po_number": "PO-2026-001",
+  "po_date": "2026-11-15",
+  "vendor_name": "ABC Industries",
+  "line_items": [
+    {
+      "sku": "MC-001",
+      "description": "Body Wash 200ml",
+      "quantity": 500,
+      "unit_price": "120.00",
+      "line_total": "60000.00"
+    },
+    {
+      "sku": "MC-014",
+      "description": "Coffee Face Scrub 100g",
+      "quantity": 300,
+      "unit_price": "95.00",
+      "line_total": "28500.00"
+    },
+    {
+      "sku": "HY-203",
+      "description": "Sunscreen SPF50 50ml",
+      "quantity": 200,
+      "unit_price": "180.00",
+      "line_total": "36000.00"
+    },
+    {
+      "sku": "MC-027",
+      "description": "Coffee Body Scrub with Arabica Extract and Walnut Shell 250g",
+      "quantity": 150,
+      "unit_price": "210.00",
+      "line_total": "31500.00"
+    },
+    {
+      "sku": "HY-118",
+      "description": "Vitamin C Face Serum 30ml",
+      "quantity": 400,
+      "unit_price": "245.50",
+      "line_total": "98200.00"
+    }
+  ],
+  "document_total": "254200.00",
+  "calculated_total": "254200.00",
+  "totals_match": true,
+  "extraction_method": "text_layer",
+  "readable": true,
+  "message": "Read from the PDF's text layer.",
+  "warnings": [],
+  "readability": {
+    "readable": true,
+    "reason": "text layer looks like a readable purchase order",
+    "chars": 751,
+    "printable_ratio": 1.0,
+    "wordlike_ratio": 0.991,
+    "anchor_hits": 12
+  },
+  "ocr_mean_confidence": null,
+  "checks": {
+    "ok_to_submit": true,
+    "checks": [
+      {
+        "code": "required",
+        "status": "pass",
+        "message": "PO number, date, vendor and total are present.",
+        "fields": []
+      },
+      {
+        "code": "numbers",
+        "status": "pass",
+        "message": "Quantities and prices are positive.",
+        "fields": []
+      },
+      {
+        "code": "line_math",
+        "status": "pass",
+        "message": "Every line: quantity × unit price = line total.",
+        "fields": []
+      },
+      {
+        "code": "po_math",
+        "status": "pass",
+        "message": "Line totals add up to the PO total.",
+        "fields": []
+      }
+    ]
+  },
+  "duplicate_of_earlier_upload": true
+}
