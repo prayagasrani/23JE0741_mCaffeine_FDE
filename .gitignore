@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+local.db
+local_storage/
+.pytest_cache/
+/PEP Brands FDE Technical Assignment.pdf
+/sample_*.pdf
+.claude/
