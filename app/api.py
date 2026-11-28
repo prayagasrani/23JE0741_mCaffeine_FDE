@@ -10,6 +10,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Body, Depends, File, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from . import services
 from .config import settings
@@ -60,7 +61,8 @@ def api_list(user: User = Depends(current_user), db: Session = Depends(get_db)):
 async def api_upload(file: UploadFile = File(...), user: User = Depends(current_user),
                      db: Session = Depends(get_db)):
     data = await file.read(settings.max_upload_bytes + 1)
-    po, extracted = services.create_from_upload(db, user, file.filename or "upload.pdf", data)
+    # Slow, blocking work (OCR) off the event loop - see web.upload.
+    po, extracted = await run_in_threadpool(services.create_from_upload, db, user, file.filename or "upload.pdf", data)
     return {"po": services.po_to_dict(po, user), "extraction": extracted}
 
 

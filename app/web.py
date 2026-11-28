@@ -6,6 +6,7 @@ import json
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from . import permissions as perm
 from . import services
@@ -80,7 +81,9 @@ async def upload(request: Request, file: UploadFile = File(...), user: User = De
                  db: Session = Depends(get_db)):
     data = await file.read(settings.max_upload_bytes + 1)
     try:
-        po, _ = services.create_from_upload(db, user, file.filename or "upload.pdf", data)
+        # PDF reading / OCR is slow, blocking work: run it in a worker thread so the server
+        # keeps answering other requests (and Render's /health check) meanwhile.
+        po, _ = await run_in_threadpool(services.create_from_upload, db, user, file.filename or "upload.pdf", data)
     except AppError as e:
         if e.status in (409, 413, 415, 422):
             return _render(request, "upload.html", {"user": user, "error": e.message}, status=e.status)
@@ -117,7 +120,7 @@ async def po_edit(request: Request, po_id: int, user: User = Depends(current_use
                            vendor_name=str(form.get("vendor_name", "")), total=str(form.get("total", "")),
                            items=items)
     try:
-        services.update_po(db, user, po_id, inp)
+        await run_in_threadpool(services.update_po, db, user, po_id, inp)  # DB round trips: keep the loop free
     except AppError as e:
         if e.status in (409, 422):  # show the user's own values back with the problem highlighted
             errors = e.details.get("field_errors") or {e.details.get("field", "po_number"): e.message}

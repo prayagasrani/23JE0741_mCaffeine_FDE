@@ -22,6 +22,13 @@ os.environ.update({
     "SEED_PASSWORD": PASSWORD,
     "OCR_ENABLED": "false",
     "SECRET_KEY": "x" * 40,
+    # Tests must never reach the real Supabase project, whatever .env says.
+    # (Variables set here win: python-dotenv doesn't override existing ones.)
+    "AUTH_PROVIDER": "local",
+    "SUPABASE_URL": "",
+    "SUPABASE_ANON_KEY": "",
+    "SUPABASE_SERVICE_KEY": "",
+    "SUPABASE_JWT_SECRET": "",
 })
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))

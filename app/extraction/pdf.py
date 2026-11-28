@@ -15,6 +15,7 @@ Decision flow
 from __future__ import annotations
 
 import io
+import os
 import logging
 import shutil
 from dataclasses import dataclass, field
@@ -63,6 +64,11 @@ def _text_layer_words(data: bytes) -> tuple[str, list[list[Word]]]:
     return "\n".join(texts), pages_words
 
 
+# One Tesseract thread. On a small shared CPU (Render free tier) extra threads only
+# fight each other; locally one thread was also faster (1.1 s vs 1.6 s for sample 4).
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
+
 def ocr_available() -> bool:
     return shutil.which("tesseract") is not None
 
@@ -78,8 +84,13 @@ def _ocr_words(data: bytes) -> tuple[str, list[list[Word]], float | None]:
     confs: list[float] = []
     try:
         for i in range(min(len(pdf), MAX_PAGES)):
-            image = pdf[i].render(scale=OCR_DPI / 72).to_pil().convert("L")
+            page = pdf[i]
+            bitmap = page.render(scale=OCR_DPI / 72)  # 300 dpi: at 200 dpi a whole line item went missing
+            image = bitmap.to_pil().convert("L")
+            bitmap.close()  # free the full-colour page bitmap before Tesseract runs
+            page.close()
             d = pytesseract.image_to_data(image, config="--psm 3", output_type=Output.DICT)
+            del image
             words: list[Word] = []
             for j, text in enumerate(d["text"]):
                 text = (text or "").strip()
