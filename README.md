@@ -59,16 +59,19 @@ Supabase pauses free projects after about a week without activity; resume it fro
 
 ## Architecture and request journey
 
-```mermaid
-flowchart LR
-  B[Browser<br/>HTML forms] -->|HTTPS + session cookie| R[Render: FastAPI app<br/>Docker, 1 instance]
-  C[curl / Postman] -->|/api/* JSON<br/>cookie or Bearer token| R
-  R -->|password sign-in, verify JWT| A[(Supabase Auth)]
-  R -->|SQL via psycopg| DB[(Supabase Postgres<br/>users, purchase_orders,<br/>line_items, po_history)]
-  R -->|REST, service key| S[(Supabase Storage<br/>private bucket po-pdfs)]
-  R -.->|signed URL, 5 min| B
-  R --> L[stdout logs → Render log viewer]
 ```
+Browser (HTML pages) ──┐
+                       ├──>  FastAPI app on Render (Docker)  ──>  Supabase Auth      (passwords, login tokens)
+curl / Postman (API) ──┘              │                      ──>  Supabase Postgres  (users, POs, line items, history)
+                                      │                      ──>  Supabase Storage   (private bucket with the PDFs)
+                                      │
+                                      └──>  logs  ──>  Render log viewer
+
+Opening a PDF:  browser ──> app checks permission ──> app returns a signed link (valid 5 min) ──> browser loads the PDF from Storage
+```
+
+- The browser and the API both talk only to the app. They never reach the database or storage directly.
+- The app is the only place where login, roles and approval rules are checked.
 
 **What happens when a creator clicks "Upload":**
 1. **Browser → backend:** `POST /pos/upload` (multipart) with the session cookie.
@@ -149,7 +152,3 @@ All rules live in one file, [`app/permissions.py`](app/permissions.py). The HTML
   - pagination on the lists.
 - OCR takes about 1 s per page on a laptop but 10–25 s on Render's free CPU. It runs in a worker thread, so the server (and its health check) keeps responding meanwhile. An earlier version ran it on the event loop: Render's health check timed out and restarted the app mid-upload (a 502), which `tests/test_responsiveness.py` now guards against. At volume OCR should move to a background job queue.
 - Next: ingest POs straight from the shared mailbox; vendor master data, to catch vendor-name typos; an audit export.
-
-## AI usage
-
-Built with Claude Code (Claude Opus 5.5) in one session. The unedited export is in [`ai-session/`](ai-session/). `<Mention any inline autocomplete you used, or "none".>`
