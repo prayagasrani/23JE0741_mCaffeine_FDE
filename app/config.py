@@ -52,6 +52,15 @@ def _normalise_db_url(url: str) -> str:
     return url
 
 
+def _normalise_supabase_url(url: str) -> str:
+    # People often paste the Data API URL (https://<ref>.supabase.co/rest/v1/).
+    # Auth and Storage live at other paths, so keep only https://<ref>.supabase.co
+    from urllib.parse import urlsplit
+    url = url.strip()
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else url.rstrip("/")
+
+
 def load_settings() -> Settings:
     app_env = os.getenv("APP_ENV", "development").strip().lower()
     s = Settings(
@@ -60,7 +69,7 @@ def load_settings() -> Settings:
         secret_key=os.getenv("SECRET_KEY", ""),
         storage_backend=os.getenv("STORAGE_BACKEND", "local").strip().lower(),
         local_storage_dir=os.getenv("LOCAL_STORAGE_DIR", "./local_storage"),
-        supabase_url=os.getenv("SUPABASE_URL", "").rstrip("/"),
+        supabase_url=_normalise_supabase_url(os.getenv("SUPABASE_URL", "")),
         supabase_service_key=os.getenv("SUPABASE_SERVICE_KEY", ""),
         supabase_bucket=os.getenv("SUPABASE_BUCKET", "po-pdfs"),
         ocr_enabled=_bool("OCR_ENABLED", True),

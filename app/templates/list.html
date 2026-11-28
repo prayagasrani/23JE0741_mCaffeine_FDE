@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Purchase orders{% endblock %}
+{% macro table(rows, show_creator) %}
+<table class="list">
+  <thead><tr><th>PO number</th><th>Date</th><th>Vendor</th><th class="num">Total</th>
+    {% if show_creator %}<th>Created by</th>{% endif %}<th>Status</th></tr></thead>
+  <tbody>
+  {% for po in rows %}
+    <tr onclick="location.href='/pos/{{ po.id }}'">
+      <td><a href="/pos/{{ po.id }}">{{ po.po_number or '(no number yet)' }}</a></td>
+      <td>{{ po.po_date | ddmmyyyy }}</td>
+      <td>{{ po.vendor_name or '' }}</td>
+      <td class="num">{{ po.total_paise | money }}</td>
+      {% if show_creator %}<td>{{ po.creator.username }}</td>{% endif %}
+      <td><span class="status {{ po.status|lower }}">{{ po.status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+{% block content %}
+{% if user.is_approver %}
+<section class="card">
+  <h2>Waiting for your decision <span class="count">{{ lists.queue|length }}</span></h2>
+  {% if lists.queue %}{{ table(lists.queue, true) }}{% else %}<p class="muted">Nothing waiting. 🎉</p>{% endif %}
+</section>
+{% endif %}
+{% if user.is_creator %}
+<section class="card">
+  <h2>My purchase orders</h2>
+  {% if lists.mine %}{{ table(lists.mine, false) }}{% else %}
+  <p class="muted">No POs yet. <a href="/pos/new">Upload your first PO PDF.</a></p>{% endif %}
+</section>
+{% endif %}
+{% if user.is_approver and lists.decided %}
+<section class="card">
+  <h2>Recently decided</h2>
+  {{ table(lists.decided, true) }}
+</section>
+{% endif %}
+{% endblock %}

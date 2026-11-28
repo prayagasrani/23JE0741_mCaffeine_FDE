@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}{{ po.po_number or 'PO #' ~ po.id }}{% endblock %}
+
+{% macro cls(key) %}{% if key in bad %}bad{% endif %}{% endmacro %}
+{% macro err(key) %}{% if field_errors.get(key) %}<small class="ferr">{{ field_errors[key] }}</small>{% endif %}{% endmacro %}
+
+{% macro item_row(i, sku, desc, qty, price, total, editable) %}
+<tr>
+  <td class="idx">{{ i + 1 }}</td>
+  {% if editable %}
+  <td><input name="sku[]" value="{{ sku }}"></td>
+  <td><input name="description[]" value="{{ desc }}" class="wide"></td>
+  <td><input name="quantity[]" value="{{ qty }}" class="num {{ cls('items.%d.quantity' % i) }}" inputmode="numeric">{{ err('items.%d.quantity' % i) }}</td>
+  <td><input name="unit_price[]" value="{{ price }}" class="num {{ cls('items.%d.unit_price' % i) }}" inputmode="decimal">{{ err('items.%d.unit_price' % i) }}</td>
+  <td><input name="line_total[]" value="{{ total }}" class="num {{ cls('items.%d.line_total' % i) }}" inputmode="decimal">{{ err('items.%d.line_total' % i) }}</td>
+  <td><button type="button" class="link" onclick="this.closest('tr').remove()" title="Remove line">✕</button></td>
+  {% else %}
+  <td>{{ sku }}</td><td>{{ desc }}</td>
+  <td class="num {{ cls('items.%d.quantity' % i) }}">{{ qty }}</td>
+  <td class="num {{ cls('items.%d.unit_price' % i) }}">{{ price }}</td>
+  <td class="num {{ cls('items.%d.line_total' % i) }}">{{ total }}</td>
+  {% endif %}
+</tr>
+{% endmacro %}
+
+{% block content %}
+{% set editable = actions.edit %}
+{% if form %}
+  {% set f = {'po_number': form.po_number, 'po_date': form.po_date, 'vendor_name': form.vendor_name, 'total': form.total} %}
+{% else %}
+  {% set f = {'po_number': po.po_number or '', 'po_date': po.po_date|ddmmyyyy, 'vendor_name': po.vendor_name or '',
+              'total': (po.total_paise|plain) if editable else (po.total_paise|money)} %}
+{% endif %}
+
+<p><a href="/pos">← All purchase orders</a></p>
+
+<section class="card">
+  <div class="title-row">
+    <h1>{{ po.po_number or 'New PO (no number yet)' }}</h1>
+    <span class="status big {{ po.status|lower }}">{{ po.status }}</span>
+  </div>
+  <p class="muted">Created by <strong>{{ po.creator.username }}</strong> on {{ po.created_at|ts }}
+    {% if po.pdf_key %} · <a href="/pos/{{ po.id }}/pdf" target="_blank" rel="noopener">Open original PDF ({{ po.pdf_filename }})</a>{% endif %}</p>
+
+  {% if banner %}<p class="alert {{ banner[0] }}">{{ banner[1] }}</p>{% endif %}
+  {% if request.query_params.get('blocked') and not banner %}<p class="alert error">Your changes are saved, but the PO was not submitted: fix the problems highlighted in red first.</p>{% endif %}
+  {% if request.query_params.get('saved') and not banner %}<p class="alert ok">Saved. Checks below were re-run on the saved values.</p>{% endif %}
+  {% if po.status == 'REJECTED' and po.rejection_reason %}
+    <p class="alert error"><strong>Rejected:</strong> {{ po.rejection_reason }}{% if editable %} — fix the PO below and submit it again.{% endif %}</p>
+  {% endif %}
+
+  {% if po.extraction_method %}
+  <div class="extraction {{ po.extraction_method }}">
+    <strong>How this PO was read:</strong>
+    {% if po.extraction_method == 'text_layer' %}<span class="tag good">Text layer (digital PDF)</span>
+    {% elif po.extraction_method == 'ocr' %}<span class="tag warn">OCR (scanned / garbled PDF) — verify every value</span>
+    {% elif po.extraction_method == 'none' %}<span class="tag bad">Not readable automatically — enter details by hand</span>
+    {% else %}<span class="tag">Entered by hand</span>{% endif %}
+    {% if po.extraction_message %}<div>{{ po.extraction_message }}</div>{% endif %}
+    {% if extraction and extraction.warnings %}<ul>{% for w in extraction.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card checks">
+  <h2>Checks {% if report.ok_to_submit %}<span class="tag good">ready</span>{% else %}<span class="tag bad">{{ report.blocking|length }} problem(s)</span>{% endif %}</h2>
+  <ul>
+  {% for c in report.checks %}
+    <li class="check {{ c.status }}"><span class="dot"></span>{{ c.message }}</li>
+  {% endfor %}
+    <li class="check pass"><span class="dot"></span>Duplicate PO numbers are blocked by the database when saving.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Purchase order details</h2>
+  {% if editable %}<form method="post" action="/pos/{{ po.id }}/edit" id="po-form">{% endif %}
+  <div class="grid">
+    <label>PO number
+      {% if editable %}<input name="po_number" value="{{ f.po_number }}" class="{{ cls('po_number') }}">{{ err('po_number') }}
+      {% else %}<span class="val {{ cls('po_number') }}">{{ f.po_number }}</span>{% endif %}</label>
+    <label>PO date (DD-MM-YYYY)
+      {% if editable %}<input name="po_date" value="{{ f.po_date }}" placeholder="15-11-2026" class="{{ cls('po_date') }}">{{ err('po_date') }}
+      {% else %}<span class="val {{ cls('po_date') }}">{{ f.po_date }}</span>{% endif %}</label>
+    <label>Vendor
+      {% if editable %}<input name="vendor_name" value="{{ f.vendor_name }}" class="{{ cls('vendor_name') }}">{{ err('vendor_name') }}
+      {% else %}<span class="val {{ cls('vendor_name') }}">{{ f.vendor_name }}</span>{% endif %}</label>
+    <label>PO total (₹)
+      {% if editable %}<input name="total" value="{{ f.total }}" class="num {{ cls('total') }}" inputmode="decimal">{{ err('total') }}
+      {% else %}<span class="val num {{ cls('total') }}">{{ f.total }}</span>{% endif %}</label>
+  </div>
+
+  <h3>Line items</h3>
+  <table class="items" id="items">
+    <thead><tr><th>#</th><th>SKU</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price (₹)</th><th class="num">Line total (₹)</th>{% if editable %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% if form %}
+      {% for r in form.items if not r.is_blank() %}{{ item_row(loop.index0, r.sku, r.description, r.quantity, r.unit_price, r.line_total, editable) }}{% endfor %}
+    {% else %}
+      {% for it in po.items %}{{ item_row(loop.index0, it.sku or '', it.description or '', it.quantity if it.quantity is not none else '',
+          (it.unit_price_paise|plain) if editable else (it.unit_price_paise|money),
+          (it.line_total_paise|plain) if editable else (it.line_total_paise|money), editable) }}{% endfor %}
+    {% endif %}
+    </tbody>
+  </table>
+  {% if not po.items and not form %}<p class="muted">No line items.</p>{% endif %}
+
+  {% if editable %}
+    <p><button type="button" class="btn ghost" onclick="addRow()">+ Add line</button></p>
+    <div class="actions">
+      <button class="btn ghost" name="action" value="save">Save changes</button>
+      <button class="btn" name="action" value="submit">Save and submit for approval</button>
+    </div>
+  </form>
+  <template id="row-tpl">{{ item_row(0, '', '', '', '', '', true) }}</template>
+  <script>
+    function addRow() {
+      var tb = document.querySelector('#items tbody');
+      var row = document.getElementById('row-tpl').content.firstElementChild.cloneNode(true);
+      row.querySelector('.idx').textContent = tb.rows.length + 1;
+      tb.appendChild(row);
+    }
+  </script>
+  {% endif %}
+</section>
+
+{% if actions.decide %}
+<section class="card decide">
+  <h2>Your decision</h2>
+  {% if not report.ok_to_submit %}<p class="alert error">Checks are failing on this PO. Consider rejecting it.</p>{% endif %}
+  <div class="decide-row">
+    <form method="post" action="/pos/{{ po.id }}/approve" onsubmit="return confirm('Approve {{ po.po_number }} for {{ po.total_paise|money }}?')">
+      <button class="btn approve">✓ Approve</button>
+    </form>
+    <form method="post" action="/pos/{{ po.id }}/reject" class="reject">
+      <label>Reason for rejection (required)
+        <textarea name="reason" required minlength="3" placeholder="e.g. Unit price for HY-118 doesn't match the agreed rate of ₹235"></textarea></label>
+      <button class="btn reject">✕ Reject</button>
+    </form>
+  </div>
+</section>
+{% elif user.is_approver and po.created_by == user.id and po.status == 'SUBMITTED' %}
+<section class="card"><p class="muted">You created this PO, so another approver has to decide it.</p></section>
+{% endif %}
+
+<section class="card">
+  <h2>Action history</h2>
+  <table class="list">
+    <thead><tr><th>When (server time)</th><th>Who</th><th>Action</th><th>Status</th><th>Remark</th></tr></thead>
+    <tbody>
+    {% for h in po.history %}
+      <tr><td>{{ h.created_at|ts }}</td><td>{{ h.actor.username }}</td><td>{{ h.action }}</td>
+        <td>{{ h.from_status or '' }}{% if h.to_status and h.to_status != h.from_status %} → {{ h.to_status }}{% endif %}</td>
+        <td>{{ h.remark or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if extraction and extraction.readable %}
+<section class="card">
+  <details><summary>What the machine originally read (kept for audit)</summary>
+  <pre>{{ extraction | tojson(indent=2) }}</pre></details>
+</section>
+{% endif %}
+{% endblock %}

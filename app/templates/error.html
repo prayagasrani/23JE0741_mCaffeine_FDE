@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Problem{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% if status == 404 %}Not found{% elif status == 403 %}Not allowed{% elif status == 409 %}Can't do that now{% elif status >= 500 %}Something went wrong{% else %}Problem{% endif %}</h1>
+  <p>{{ message }}</p>
+  <p class="muted">Error {{ status }} · reference <code>{{ ref }}</code></p>
+  <p><a class="btn" href="/pos">Back to purchase orders</a></p>
+</section>
+{% endblock %}

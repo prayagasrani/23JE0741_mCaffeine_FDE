@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PO Desk{% endblock %} · PEP Brands</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/pos">PEP Brands · PO Desk</a>
+  {% if user %}
+  <nav>
+    <a href="/pos">Purchase orders</a>
+    {% if user.is_creator %}<a href="/pos/new" class="btn small">+ Upload PO</a>{% endif %}
+    <span class="who">{{ user.username }} <em>({{ user.role_label }})</em></span>
+    <form method="post" action="/logout" class="inline"><button class="link">Log out</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>
