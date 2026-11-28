@@ -1,0 +1,10 @@
+.env
+.venv
+local.db
+local_storage
+__pycache__
+tests
+outputs
+samples
+ai-session
+*.pdf
